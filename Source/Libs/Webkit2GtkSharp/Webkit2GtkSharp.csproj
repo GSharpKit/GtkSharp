@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Webkit2GtkSharp is a C# wrapper for the WebKit2GTK (webkit2gtk-4.1) library.</Description>
+    <PackageTags>webkit;webkit2gtk;webkit2gtksharp;webkit2gtk-sharp;javascriptcore;wrapper</PackageTags>
+    <RootNamespace>WebKit2</RootNamespace>
+    <SignAssembly>false</SignAssembly>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\*.cs">
+      <Link>%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GtkSharp\GtkSharp.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,7 @@
+namespace WebKit2
+{
+	public partial class Global
+	{
+		public static bool IsSupported => GLibrary.IsSupported(Library.Webkit2);
+	}
+}

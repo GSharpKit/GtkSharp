@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<metadata>
+  <!-- Method / signal / property name collisions -->
+  <attr path="/api/namespace/object[@cname='WebKitAuthenticationRequest']/method[@cname='webkit_authentication_request_can_save_credentials']" name="name">GetCanSaveCredentials</attr>
+  <attr path="/api/namespace/object[@cname='WebKitNotification']/method[@cname='webkit_notification_clicked']" name="name">Click</attr>
+  <attr path="/api/namespace/object[@cname='WebKitOptionMenu']/signal[@cname='close']" name="name">Closed</attr>
+  <attr path="/api/namespace/object[@cname='WebKitWebContext']/signal[@cname='initialize-notification-permissions']" name="name">InitializeNotificationPermissionsRequested</attr>
+  <attr path="/api/namespace/object[@cname='WebKitWebInspector']/signal[@cname='attach']" name="name">AttachRequested</attr>
+  <attr path="/api/namespace/object[@cname='WebKitWebInspector']/signal[@cname='detach']" name="name">DetachRequested</attr>
+
+  <!-- JavaScriptCore.Exception would shadow System.Exception in the generated code -->
+  <attr path="/api/namespace/object[@cname='JSCException']" name="name">JSException</attr>
+</metadata>

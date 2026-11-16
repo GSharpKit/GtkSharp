@@ -28,5 +28,7 @@ enum Library
     GstVideo,
     GstWebRTC,
     GtkMacIntegration,
-    Servo
+    Servo,
+    Webkit2,
+    JavaScriptCore
 }

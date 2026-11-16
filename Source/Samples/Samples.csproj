@@ -31,5 +31,6 @@
     <ProjectReference Include="..\Libs\GtkSourceSharp\GtkSourceSharp.csproj" />
     <ProjectReference Include="..\Libs\ServoGtkSharp\ServoGtkSharp.csproj" />
     <ProjectReference Include="..\Libs\WebkitGtkSharp\WebkitGtkSharp.csproj" />
+    <ProjectReference Include="..\Libs\Webkit2GtkSharp\Webkit2GtkSharp.csproj" />
   </ItemGroup>
 </Project>

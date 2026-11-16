@@ -52,6 +52,8 @@ class GLibrary
 	        _libraryDefinitions[Library.GstWebRTC] = new[] { "libgstwebrtc-1.0-0.dll", "libgstwebrtc-1.0.so.0", "libgstwebrtc-1.0.dylib", "libgstwebrtc-1.0.dll" };
 	        _libraryDefinitions[Library.GtkMacIntegration] = new[] { "libgtkmacintegration-gtk3.4.dylib", "libgtkmacintegration-gtk3.4.dylib", "libgtkmacintegration-gtk3.4.dylib", "libgtkmacintegration-gtk3.4.dylib" };
 	        _libraryDefinitions[Library.Servo] = new[] { "libservogtk3.dll", "libservogtk3.so.0", "libservogtk3.0.dylib", "libservogtk3.so" };
+	        _libraryDefinitions[Library.Webkit2] = new[] { "libwebkit2gtk-4.1-0.dll", "libwebkit2gtk-4.1.so.0", "libwebkit2gtk-4.1.0.dylib", "webkit2gtk-4.1.dll" };
+	        _libraryDefinitions[Library.JavaScriptCore] = new[] { "libjavascriptcoregtk-4.1-0.dll", "libjavascriptcoregtk-4.1.so.0", "libjavascriptcoregtk-4.1.0.dylib", "javascriptcoregtk-4.1.dll" };
 	}
 
 	public static IntPtr Load(Library library)
