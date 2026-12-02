@@ -48,6 +48,7 @@
   <attr path="/api/namespace/enum[@cname='GSocketMsgFlags']/member[@name='Oob']" name="value">1</attr>
   <attr path="/api/namespace/enum[@cname='GSocketMsgFlags']/member[@name='Peek']" name="value">2</attr>
   <attr path="/api/namespace/enum[@cname='GSocketMsgFlags']/member[@name='Dontroute']" name="value">4</attr>
+  <attr path="/api/namespace/interface[@cname='GAction']/method[@cname='g_action_parse_detailed_name']" name="hidden">1</attr>
   <attr path="/api/namespace/interface[@cname='GAction']/property[@cname='enabled']" name="hidden">1</attr>
   <attr path="/api/namespace/interface[@cname='GAction']/property[@cname='name']" name="hidden">1</attr>
   <attr path="/api/namespace/interface[@cname='GAction']/property[@cname='parameter-type']" name="hidden">1</attr>
