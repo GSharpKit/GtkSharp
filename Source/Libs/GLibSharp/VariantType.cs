@@ -67,9 +67,11 @@ namespace GLib {
 		delegate IntPtr d_g_variant_type_copy(IntPtr handle);
 		static d_g_variant_type_copy g_variant_type_copy = FuncLoader.LoadFunction<d_g_variant_type_copy>(FuncLoader.GetProcAddress(GLibrary.Load(Library.GLib), "g_variant_type_copy"));
 
+		// A NULL type is valid in many GLib APIs (g_action_get_parameter_type of an action without a parameter);
+		// it stays a VariantType without a handle instead of a g_variant_type_copy critical.
 		public VariantType (IntPtr handle)
 		{
-			this.handle = g_variant_type_copy (handle);
+			this.handle = handle == IntPtr.Zero ? IntPtr.Zero : g_variant_type_copy (handle);
 		}
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 		delegate IntPtr d_g_variant_type_new(IntPtr type_name);
