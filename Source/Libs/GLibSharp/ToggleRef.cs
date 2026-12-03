@@ -39,6 +39,37 @@ namespace GLib {
 		// never contend, so draining the queue stays parallel-friendly.
 		readonly object free_lock = new object ();
 
+		// What the object trace recorded for each wrapper (TraceConstruction runs from the Raw setter and from the
+		// constructor, so usually two entries). A free or a finalization is matched to its own wrapper this way,
+		// never to an older wrapper of the same native address. Filled only while recording, so a wrapper costs
+		// nothing extra when the trace is off; cleared when a recording starts.
+		static readonly Dictionary<ToggleRef, List<string>> RecordedTraces = new Dictionary<ToggleRef, List<string>> ();
+
+		internal void AddRecordedTrace (string trace)
+		{
+			lock (RecordedTraces) {
+				if (!RecordedTraces.TryGetValue (this, out List<string> traces)) {
+					RecordedTraces [this] = traces = new List<string> (2);
+					Object.ObjectTraceRecordingCreated++;
+				}
+				traces.Add (trace);
+			}
+		}
+
+		// The latest trace of this wrapper in the current recording, or null when it was not recorded.
+		internal string RecordedTrace {
+			get {
+				lock (RecordedTraces)
+					return RecordedTraces.TryGetValue (this, out List<string> traces) ? traces [traces.Count - 1] : null;
+			}
+		}
+
+		internal static void ClearRecordedTraces ()
+		{
+			lock (RecordedTraces)
+				RecordedTraces.Clear ();
+		}
+
 		public ToggleRef (GLib.Object target)
 		{
 			handle = target.Handle;
@@ -106,8 +137,23 @@ namespace GLib {
 
 			QueueGCHandleFree ();
 
-			if (Object.IsRecordingObjectTrace)
-				Object.ObjectTraceRecordingRemoved.AddRange (Object.ObjectTraceRecordingNew.Where (x => x.Item1 == h));
+			if (Object.IsRecordingObjectTrace) {
+				// Only this wrapper's own entries: scanning every recorded entry for the handle made each free O(n)
+				// and added the entries of earlier wrappers of a reused address again and again.
+				List<string> traces;
+				lock (RecordedTraces) {
+					if (RecordedTraces.TryGetValue (this, out traces))
+						RecordedTraces.Remove (this);
+				}
+
+				if (traces != null) {
+					foreach (string trace in traces)
+						Object.ObjectTraceRecordingRemoved.Add ((h, trace));
+					Object.ObjectTraceRecordingTransient++;
+				} else {
+					Object.ObjectTraceRecordingOldRemoved++;
+				}
+			}
 
 			if (Object.TraceObjectConstruction)
 				Object.ObjectConstructionTraces.RemoveAll (x => x.Item1 == h);
@@ -225,8 +271,9 @@ namespace GLib {
 					Object.QueuedFreeTraces.Add (trace);
 
 				// Queued unrefs come from Dispose (false), i.e. the wrapper was finalized instead of disposed.
-				// The latest entry for the handle belongs to the wrapper being finalized.
-				if (Object.IsRecordingObjectTrace && Object.ObjectTraceRecordingNew.LastOrDefault (x => x.Item1 == r.handle).Item2 is string recorded)
+				// Its own trace: the latest entry for the handle may belong to another wrapper of the same native
+				// object (disposed properly), and a wrapper made while recording was off has none.
+				if (Object.IsRecordingObjectTrace && r.RecordedTrace is string recorded)
 					Object.ObjectTraceRecordingFinalized.Add ((r.handle, recorded));
 
 				r.Free ();

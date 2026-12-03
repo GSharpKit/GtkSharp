@@ -61,6 +61,11 @@ namespace GLib {
 		// Objects created during recording that were freed by the GC finalizer instead of Dispose ().
 		public static List<(IntPtr, string)> ObjectTraceRecordingFinalized = new List<(IntPtr, string)>();
 
+		// Counted by ToggleRef as wrappers are recorded and freed, so the statistics need no lookups.
+		internal static int ObjectTraceRecordingCreated;
+		internal static int ObjectTraceRecordingTransient;
+		internal static int ObjectTraceRecordingOldRemoved;
+
 		~Object ()
 		{
 			if (WarnOnFinalize)
@@ -210,8 +215,10 @@ namespace GLib {
 			string context = traceContext == null ? string.Empty : $"   during {traceContext}\n";
 			string trace = $"{GetType ()} {handle.ToInt64()} [{TraceKind (rawStack, frames)}] ->\n" + context + string.Join ("\n", frames) + "\n";
 
-			if (IsRecordingObjectTrace)
+			if (IsRecordingObjectTrace) {
 				ObjectTraceRecordingNew.Add ((handle, trace));
+				tref?.AddRecordedTrace (trace);
+			}
 
 			if (TraceObjectConstruction)
 				ObjectConstructionTraces.Add ((handle, trace));
@@ -224,6 +231,10 @@ namespace GLib {
 				ObjectTraceRecordingNew.Clear();
 				ObjectTraceRecordingRemoved.Clear();
 				ObjectTraceRecordingFinalized.Clear();
+				ToggleRef.ClearRecordedTraces ();
+				ObjectTraceRecordingCreated = 0;
+				ObjectTraceRecordingTransient = 0;
+				ObjectTraceRecordingOldRemoved = 0;
 				lock (UseAfterDisposeTraces)
 					UseAfterDisposeTraces.Clear ();
 			}
@@ -234,9 +245,9 @@ namespace GLib {
 		public static string ObjectTraceRecordingStatistics()
 		{
 			return $"Is currently recording: {IsRecordingObjectTrace}\n" +
-			       $"Old objects removed (existing prior to start): {ObjectTraceRecordingRemoved.Count (x => ObjectTraceRecordingNew.All (y => y.Item1 != x.Item1))}\n" +
-			       $"New objects: {ObjectTraceRecordingNew.Count}\n" +
-			       $"Transient objects (create and freed during): {ObjectTraceRecordingRemoved.Count (x => ObjectTraceRecordingNew.Any (y => y.Item1 == x.Item1))}\n" +
+			       $"Old objects removed (existing prior to start): {ObjectTraceRecordingOldRemoved}\n" +
+			       $"New objects: {ObjectTraceRecordingCreated}\n" +
+			       $"Transient objects (create and freed during): {ObjectTraceRecordingTransient}\n" +
 			       $"Potentially leaked objects (create without freeing): {ObjectTraceRecordingDiff.Count}\n" +
 			       $"Freed by the GC finalizer instead of Dispose: {ObjectTraceRecordingFinalized.Select (x => x.Item1).Distinct ().Count ()}";
 		}
@@ -604,9 +615,11 @@ namespace GLib {
 
 		static string FindConstructionTrace (IntPtr h)
 		{
-			// The latest entry belongs to the current wrapper of the handle.
-			string trace = ObjectTraceRecordingNew.LastOrDefault (x => x.Item1 == h).Item2;
-			return trace ?? ObjectConstructionTraces.LastOrDefault (x => x.Item1 == h).Item2;
+			// The current wrapper's own trace; an older entry for the address may belong to another wrapper.
+			ToggleRef current;
+			lock (Objects)
+				Objects.TryGetValue (h, out current);
+			return current?.RecordedTrace ?? ObjectConstructionTraces.LastOrDefault (x => x.Item1 == h).Item2;
 		}
 
 		public static string UseAfterDisposeReport ()
