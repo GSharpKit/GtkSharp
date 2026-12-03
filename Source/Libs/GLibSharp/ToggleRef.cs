@@ -33,6 +33,17 @@ namespace GLib {
 		object reference;
 		GCHandle gch;
 
+		// The wrapper's managed type. A queued unref (PerformQueuedUnrefs) runs after the wrapper was finalized, so a
+		// crash in its native call would name no object; with this one field a crash dump can say which kind it was.
+		readonly Type wrapperType;
+
+		// The queued unref in progress, for crash dumps: written before the native call in PerformQueuedUnrefs.
+		// A native object freed by an extra unref elsewhere crashes there, long after the code that caused it.
+		static (Type Type, IntPtr Handle) CurrentQueuedUnref;
+
+		// The wrapper type and native address whose queued unref is running, or (null, 0).
+		internal static (Type Type, IntPtr Handle) QueuedUnrefInProgress => CurrentQueuedUnref;
+
 		// Serializes Free () so the queued unref (PerformQueuedUnrefs) and an
 		// explicit Dispose () racing on the same instance can't both issue a
 		// native remove_toggle_ref/unref. Per-instance: different ToggleRefs
@@ -64,6 +75,31 @@ namespace GLib {
 			}
 		}
 
+		// With Object.TraceObjectConstruction: this wrapper's own construction trace. Filled only while that tracing is
+		// on, so it costs nothing otherwise; used by QueuedFreeTraces instead of an entry looked up by address.
+		static readonly Dictionary<ToggleRef, string> ConstructionTraces = new Dictionary<ToggleRef, string> ();
+
+		internal void SetConstructionTrace (string trace)
+		{
+			lock (ConstructionTraces)
+				ConstructionTraces [this] = trace;
+		}
+
+		string TakeConstructionTrace ()
+		{
+			lock (ConstructionTraces) {
+				if (!ConstructionTraces.TryGetValue (this, out string trace))
+					return null;
+				ConstructionTraces.Remove (this);
+				return trace;
+			}
+		}
+
+		public override string ToString ()
+		{
+			return $"{wrapperType} {handle.ToInt64 ()}";
+		}
+
 		internal static void ClearRecordedTraces ()
 		{
 			lock (RecordedTraces)
@@ -73,6 +109,7 @@ namespace GLib {
 		public ToggleRef (GLib.Object target)
 		{
 			handle = target.Handle;
+			wrapperType = target.GetType ();
 			gch = GCHandle.Alloc (this);
 			reference = target;
 			g_object_add_toggle_ref (target.Handle, ToggleNotifyCallback, (IntPtr) gch);
@@ -155,8 +192,10 @@ namespace GLib {
 				}
 			}
 
-			if (Object.TraceObjectConstruction)
+			if (Object.TraceObjectConstruction) {
 				Object.ObjectConstructionTraces.RemoveAll (x => x.Item1 == h);
+				TakeConstructionTrace ();
+			}
 		}
 
 		internal void Harden ()
@@ -267,7 +306,10 @@ namespace GLib {
 
 			foreach (ToggleRef r in references)
 			{
-				if (Object.TraceObjectConstruction && Object.ObjectConstructionTraces.FirstOrDefault (x => x.Item1 == r.handle).Item2 is string trace)
+				CurrentQueuedUnref = (r.wrapperType, r.handle);
+
+				// Its own construction trace: the first entry for the address may belong to an older wrapper
+				if (Object.TraceObjectConstruction && r.TakeConstructionTrace () is string trace)
 					Object.QueuedFreeTraces.Add (trace);
 
 				// Queued unrefs come from Dispose (false), i.e. the wrapper was finalized instead of disposed.
@@ -279,6 +321,7 @@ namespace GLib {
 				r.Free ();
 			}
 
+			CurrentQueuedUnref = default;
 			return false;
 		}
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]

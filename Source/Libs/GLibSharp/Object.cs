@@ -58,6 +58,13 @@ namespace GLib {
 
 		public static List<string> QueuedFreeTraces = new List<string>();
 
+		/// <summary>
+		/// The wrapper type and native address whose queued unref (the native free after a wrapper was finalized) is
+		/// running now, or (null, 0). A crash in that native call names no object in its stack; this does, in a crash
+		/// dump or from a crash handler.
+		/// </summary>
+		public static (Type Type, IntPtr Handle) QueuedUnrefInProgress => ToggleRef.QueuedUnrefInProgress;
+
 		// Objects created during recording that were freed by the GC finalizer instead of Dispose ().
 		public static List<(IntPtr, string)> ObjectTraceRecordingFinalized = new List<(IntPtr, string)>();
 
@@ -220,8 +227,10 @@ namespace GLib {
 				tref?.AddRecordedTrace (trace);
 			}
 
-			if (TraceObjectConstruction)
+			if (TraceObjectConstruction) {
 				ObjectConstructionTraces.Add ((handle, trace));
+				tref?.SetConstructionTrace (trace);
+			}
 		}
 
 		public static bool ToggleObjectTraceRecording ()
